@@ -11,10 +11,10 @@
 `Memory`： 节点物理内存大小，单位：MB   
 `Labels`： 节点 `Docker Daemon` 部分标识，可在 `Docker` 启动时或在配置中添加 `--label=xxx` 来设置      
 `StateText`： 节点状态描述，状态分为如下几种：   
-  * _**Pending**_       节点正在加入集群状态
-  * _**Unhealthy**_     节点保留状态，后期扩展
-  * _**Healthy**_       节点在集群中，正常状态
-  * _**Disconnected**_  节点离线状态
+* _**Pending**_       节点正在加入集群状态
+* _**Unhealthy**_     节点保留状态，后期扩展
+* _**Healthy**_       节点在集群中，正常状态
+* _**Disconnected**_  节点离线状态
 
 ```javascript 
 /*Response*/
@@ -768,6 +768,205 @@ HTTP 200 OK
 
 #8 PUT - http://localhost:8589/v1/groups/collections/upgrade
 
+对一个 `MetaData` 中所有容器的镜像版本升级，也可通过该接口回滚镜像版本。  
+若在升级过程中出现部分容器升级失败，则系统会将所有容器镜像版本全部回滚，包括已升级成功的容器。  
+
+`MetaId`: 修改的 `MetaData` 编号      
+`ImageTag`: 升级镜像版本号         
+
+```javascript
+/*request*/
+{
+  "MetaId": "0b330699-7bc6-4016-a282-9cb704b32440",
+  "ImageTag": "3.3"
+}
+```
+
+升级成功后，所有容器编号都发生了变化，这表明容器已经全部删除重建了，同时所有容器的镜像版本已经与 `ImageTag` 保持一致。  
+
+```javascript
+/*response*/
+HTTP 200 OK
+{
+  "Code": 0,
+  "Error": "request successed",
+  "Contnet": "upgrade containers response",
+  "ResponseID": "ff58a5b5-c17e-4ecb-8438-869510faea5d",
+  "Data": {
+    "MetaId": "0b330699-7bc6-4016-a282-9cb704b32440",
+    "Upgrade": "upgrade containers",
+    "Containers": [
+      {
+        "IP": "192.168.2.80",
+        "HostName": "BOBLIU1.DOCKER",
+        "Id": "8a04a8fac246e612ff274b2045320608ec4f05b2e316802912b77c07bcbe6320",
+        "Image": "redis:3.3",
+        "Command": "",
+        "Name": "CLUSTER-4d8c8b31-redis-1",
+        "Ports": [
+          {
+            "PrivatePort": 6379,
+            "PublicPort": 30187,
+            "Type": "tcp",
+            "Ip": "0.0.0.0"
+          }
+        ],
+        "Volumes": [],
+        "Dns": null,
+        "Env": [
+          "env=dev",
+          "HUMPBACK_CLUSTER_GROUPID=4d8c8b31-eba2-4882-bd61-6579d051a518",
+          "HUMPBACK_CLUSTER_METAID=0b330699-7bc6-4016-a282-9cb704b32440",
+          "HUMPBACK_CLUSTER_CONTAINER_INDEX=1",
+          "HUMPBACK_CLUSTER_CONTAINER_ORIGINALNAME=CLUSTER-4d8c8b31-redis-1",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "NetworkMode": "bridge",
+        "Status": {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 33728,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2017-06-09T07:39:15.617308308Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "RestartPolicy": "always",
+        "RestartRetryCount": 2,
+        "Extrahosts": [
+          "hostname:IP"
+        ],
+        "Links": null,
+        "Ulimits": null
+      },
+      {
+        "IP": "192.168.2.81",
+        "HostName": "BOBLIU2.DOCKER",
+        "Id": "a15a16a4a7fc9633c6d5b98da962045c4745ecbaca98162d7db40b80e6d45b25",
+        "Image": "redis:3.3",
+        "Command": "",
+        "Name": "CLUSTER-4d8c8b31-redis-2",
+        "Ports": [
+          {
+            "PrivatePort": 6379,
+            "PublicPort": 31008,
+            "Type": "tcp",
+            "Ip": "0.0.0.0"
+          }
+        ],
+        "Volumes": [],
+        "Dns": null,
+        "Env": [
+          "env=dev",
+          "HUMPBACK_CLUSTER_GROUPID=4d8c8b31-eba2-4882-bd61-6579d051a518",
+          "HUMPBACK_CLUSTER_METAID=0b330699-7bc6-4016-a282-9cb704b32440",
+          "HUMPBACK_CLUSTER_CONTAINER_INDEX=2",
+          "HUMPBACK_CLUSTER_CONTAINER_ORIGINALNAME=CLUSTER-4d8c8b31-redis-2",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "NetworkMode": "bridge",
+        "Status": {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 49961,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2017-06-09T07:39:16.412607883Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "RestartPolicy": "always",
+        "RestartRetryCount": 2,
+        "Extrahosts": [
+          "hostname:IP"
+        ],
+        "Links": null,
+        "Ulimits": null
+      }
+    ]
+  }
+}
+```
+
 #9 PUT - http://localhost:8589/v1/groups/collections/action
 
+对一个 `MetaData` 中的所有容器进行操作。    
+
+```javascript
+{
+  "MetaId":"0b330699-7bc6-4016-a282-9cb704b32440",
+  "Action":"stop"
+}
+```
+支持的 `Action` 命令如下：   
+* start:   启动容器   
+* stop:    停止容器   
+* restart: 重启容器   
+
+响应体中会分别反应出该 `MetaData` 所有容器接受命令的处理结果并以 `Result` 属性区分，若有容器停止失败，会在 `Result` 中显示详细异常信息。   
+
+```javascript
+HTTP 200 OK
+{
+  "Code": 0,
+  "Error": "request successed",
+  "Contnet": "operate containers response",
+  "ResponseID": "45513aed-46ad-49a0-8940-65a3ef54b436",
+  "Data": {
+    "MetaId": "0b330699-7bc6-4016-a282-9cb704b32440",
+    "Action": "stop",
+    "Containers": [
+      {
+        "IP": "192.168.2.81",
+        "HostName": "BOBLIU2.DOCKER",
+        "ContainerId": "8a04a8fac246e612ff274b2045320608ec4f05b2e316802912b77c07bcbe6320",
+        "Result": "stop successed."
+      },
+      {
+        "IP": "192.168.2.81",
+        "HostName": "BOBLIU2.DOCKER",
+        "ContainerId": "a15a16a4a7fc9633c6d5b98da962045c4745ecbaca98162d7db40b80e6d45b25",
+        "Result": "stop successed."
+      }
+    ]
+  }
+}
+```
+
 #10 DELETE - http://localhost:8589/v1/groups/collections/{metaid}
+
+从集群中删除一个 `MetaData` 信息，一但从集群删除，这个 `MetaData` 中的所有容器不可恢复。   
+
+```javascript
+HTTP 200 OK
+{
+  "Code": 0,
+  "Error": "request successed",
+  "Contnet": "remove containers response",
+  "ResponseID": "ce46e339-230e-45a3-946f-6b85164fc7a1",
+  "Data": {
+    "MetaId": "0b330699-7bc6-4016-a282-9cb704b32440",
+    "Containers": [
+      {
+        "IP": "192.168.2.81",
+        "HostName": "BOBLIU2.DOCKER",
+        "ContainerId": "8a04a8fac246e612ff274b2045320608ec4f05b2e316802912b77c07bcbe6320",
+        "Result": "remove successed."
+      },
+      {
+        "IP": "192.168.2.81",
+        "HostName": "BOBLIU2.DOCKER",
+        "ContainerId": "a15a16a4a7fc9633c6d5b98da962045c4745ecbaca98162d7db40b80e6d45b25",
+        "Result": "remove successed."
+      }
+    ]
+  }
+}
+``` 
