@@ -2,7 +2,6 @@
     
 获取集群中某个 `Group` 下所有 `Docker` 节点的信息和状态。   
 
----
 `Engines`： 为数组结构，包含 `Group` 下所有已在 `Humpback` 站点分组中注册的 `Docker` 服务节点   
 `ID`： 节点唯一标识，可在 `Docker` 节点本地使用 `docker info | grep ID` 查看   
 `Name`： 节点宿主机名称，由节点自动获取注册   
@@ -17,9 +16,9 @@
   * _**Healthy**_       节点在集群中，正常状态
   * _**Disconnected**_  节点离线状态
 
----
 ```javascript 
 /*Response*/
+HTTP 200 OK
 {
   "Code": 0,
   "Error": "request successed",
@@ -70,9 +69,9 @@
 根据一个 `Docker` 节点 `IP` 来获取集群中节点的信息和状态。   
 这个响应体中没有 `GroupID` 属性，意味着没有在 `Humpback` 站点分组中注册的节点只要加入集群，都可以被查询到。  
 
----
 ```javascript 
 /*Response*/
+HTTP 200 OK
 {
   "Code": 0,
   "Error": "request successed",
@@ -114,9 +113,9 @@
 
 关于容器名称规则是按组编号前8位+Meta.ConfigName+索引方式组合，避免容器名称冲突。   
 
----
 ```javascript
-/*Response*/ 
+/*Response*/
+HTTP 200 OK 
 {
   "Code": 0,
   "Error": "request successed",
@@ -276,6 +275,7 @@
 
 ```javascript
 /*response*/
+HTTP 200 OK
 {
   "Code": 0,
   "Error": "request successed",
@@ -432,6 +432,7 @@
 
 ```javascript
 /*response*/
+HTTP 200 OK
 {
   "Code": 0,
   "Error": "request successed",
@@ -479,3 +480,294 @@
   }
 }
 ```
+
+#6 POST - http://localhost:8589/v1/groups/collections
+
+为集群中某个 `Group` 创建容器并产生一个新的 `MetaData`， 创建成功后， `MetaData` 中的所有容器由集群实施调度管理。
+但该接口不一定会根据 `Instances` 数量创建出所有容器，比如当出现宿主机端口被占用等情况时， 就只返回创建成功的部分容器信息，剩下失败的容器由集群定期恢复构建。   
+   
+`GroupId`: 创建的目标分组编号   
+`Instances`: 容器实例数   
+`WebHooks`: `Hook API` 回调路径    
+`Config`: 创建容器的基本配置信息   
+
+```javascript
+/*request*/
+{
+  "GroupId": "4d8c8b31-eba2-4882-bd61-6579d051a518",
+  "Instances": 2,
+  "WebHooks": [
+    "Url": "http://127.0.0.1:8871/api/hook/redis",
+    "SecretToken": ""
+  ],
+  "Config": {
+    "Name": "redis",
+    "Command": "",
+    "Image": "redis:3.2.9",
+    "Ports": [
+      {
+        "PrivatePort": 6379,
+        "PublicPort": 0,
+        "Type": "tcp"
+      }
+    ],
+    "Env": [
+      "env=dev"
+    ],
+    "HostName": "testhostname",
+    "NetworkMode": "bridge",
+    "RestartPolicy": "always",
+    "RestartRetryCount": 2,
+    "Extrahosts": [
+      "hostname:IP"
+    ],
+    "CPUShares": 0,
+    "Memory": 0
+  }
+}
+```
+
+在创建完成后的响应体中，包括了新构建 `MetaData` 的编号：`MetaID`，凡以后涉及对该批容器的操作接口调用，都需要提供这个编号。   
+
+`GroupId`: 创建容器的组编号      
+`MetaId`: `MetaData` 编号      
+`Created`: 创建返回描述串，若全部成功: "`created all`", 部分成功: "`created partial`"     
+`Containers`: 所有容器实例信息和隶属节点情况，通过 `IP` 或 `HostName` 可以查到具体分配到了某个节点上       
+
+```javascript
+/*response*/
+HTTP 200 OK
+{
+  "Code": 0,
+  "Error": "request successed",
+  "Contnet": "create containers response",
+  "ResponseID": "5f7ddbf0-b244-4855-9f68-a39b55fa9355",
+  "Data": {
+    "GroupId": "4d8c8b31-eba2-4882-bd61-6579d051a518",
+    "MetaId": "0b330699-7bc6-4016-a282-9cb704b32440",
+    "Created": "created all",
+    "Containers": [
+      {
+        "IP": "192.168.2.80",
+        "HostName": "BOBLIU1.DOCKER",
+        "Id": "718acae02aa25405f30d2419fef972263c1d7b55e329665c0ab5dc8ba5ccd81e",
+        "Image": "redis:3.2.9",
+        "Command": "",
+        "Name": "CLUSTER-4d8c8b31-redis-1",
+        "Ports": [
+          {
+            "PrivatePort": 6379,
+            "PublicPort": 32067,
+            "Type": "tcp",
+            "Ip": "0.0.0.0"
+          }
+        ],
+        "Volumes": [],
+        "Dns": null,
+        "Env": [
+          "env=dev",
+          "HUMPBACK_CLUSTER_GROUPID=4d8c8b31-eba2-4882-bd61-6579d051a518",
+          "HUMPBACK_CLUSTER_METAID=0b330699-7bc6-4016-a282-9cb704b32440",
+          "HUMPBACK_CLUSTER_CONTAINER_INDEX=1",
+          "HUMPBACK_CLUSTER_CONTAINER_ORIGINALNAME=CLUSTER-4d8c8b31-redis-1",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "NetworkMode": "bridge",
+        "Status": {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 4386,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2017-05-03T05:03:11.292436467Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "RestartPolicy": "always",
+        "RestartRetryCount": 2,
+        "Extrahosts": [
+          "hostname:IP"
+        ],
+        "Links": null,
+        "Ulimits": null
+      },
+      {
+        "IP": "192.168.2.81",
+        "HostName": "BOBLIU2.DOCKER",
+        "Id": "21adaa829620a13573b4a0526f95a177af528d7f1b5cd016a774e3e9e5d82d44",
+        "Image": "redis:3.2.9",
+        "Command": "",
+        "Name": "CLUSTER-4d8c8b31-redis-2",
+        "Ports": [
+          {
+            "PrivatePort": 6379,
+            "PublicPort": 32189,
+            "Type": "tcp",
+            "Ip": "0.0.0.0"
+          }
+        ],
+        "Volumes": [],
+        "Dns": null,
+        "Env": [
+          "env=dev",
+          "HUMPBACK_CLUSTER_GROUPID=4d8c8b31-eba2-4882-bd61-6579d051a518",
+          "HUMPBACK_CLUSTER_METAID=0b330699-7bc6-4016-a282-9cb704b32440",
+          "HUMPBACK_CLUSTER_CONTAINER_INDEX=2",
+          "HUMPBACK_CLUSTER_CONTAINER_ORIGINALNAME=CLUSTER-4d8c8b31-redis-2",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "NetworkMode": "bridge",
+        "Status": {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 3628,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2017-05-03T05:03:11.988971582Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "RestartPolicy": "always",
+        "RestartRetryCount": 2,
+        "Extrahosts": [
+          "hostname:IP"
+        ],
+        "Links": null,
+        "Ulimits": null
+      }
+    ]
+  }
+}
+```
+
+当该组中所有 `Docker` 节点都不在线时（也可能 `Humpback-Agent`关闭离线），会导致系统返回一个 `ErrClusterNoEngineAvailable` 错误，这表明当前创建容器时集群中无可用节点可分配，导致创建失败。   
+
+```javascript
+/*response*/
+HTTP 500 ERROR
+{
+  "Code": -1002,
+  "Error": "request failure error",
+  "Contnet": "cluster no docker-engine available",
+  "ResponseID": "559cdbe8-d0c6-4377-846a-3d3e90ffb1e2",
+  "Data": null
+}
+```
+若在创建时请求体中的 `Config.Name` 属性已在该组中的其它 `MetaData` 中存在相同，此时会导致系统返回一个冲突 `ErrClusterCreateContainerNameConflict` 错误， 表明创建冲突失败；但是不同组中可以出现相同名称。   
+
+```javascript
+/*response*/
+HTTP 500 ERROR
+{
+  "Code": -1002,
+  "Error": "request failure error",
+  "Contnet": "cluster create containers name conflict, this cluster already exists",
+  "ResponseID": "9600a9fd-7299-405a-ad75-5ee897df54f5",
+  "Data": null
+}  
+```
+
+#7 PUT - http://localhost:8589/v1/groups/collections
+
+修改某组中一个 `MetaData` 的值，对实例数或 `WebHook` 进行调整。     
+实例数增加，系统会按实例差值创建新容器并调度到相对容器数最少的节点上，尽量保持分散。   
+实例数减少，系统会选择容器相对较多的节点，回收多余的容器。   
+实例数不变，不作任何处理，只覆盖修改 `WebHooks` 信息。    
+注：实例数不能修改为0，必须至少保持一个实例在集群中。   
+   
+`MetaId`: 修改的 `MetaData` 编号   
+`Instances`: 新调整的容器实例数   
+`WebHooks`: `Hook API` 回调路径   
+
+```javascript
+/*request*/
+{
+  "MetaId":"0b330699-7bc6-4016-a282-9cb704b32440",
+  "Instances":1, #改为1个实例
+  "WebHooks":[   #WebHook被置空后，不能接收该 `MetaData` 的报警事件信息
+  ]
+}
+```
+
+在修改后的响应体中，`Containers` 数组的数量会根据新实例数变化，正常情况下一般保持一致。      
+
+`GroupId`: 创建容器的组编号      
+`MetaId`: `MetaData` 编号      
+`Created`: 创建返回描述串，若全部成功: "`created all`", 部分成功: "`created partial`"     
+`Containers`: 所有容器实例信息和隶属节点情况，通过 `IP` 或 `HostName` 可以查到具体分配到了某个节点上       
+
+```javascript
+/*response*/
+HTTP 200 OK
+{
+  "Code": 0,
+  "Error": "request successed",
+  "Contnet": "update containers response",
+  "ResponseID": "a26113c5-9834-48bc-ad93-54e1bfffd3b8",
+  "Data": {
+    "MetaId": "0b330699-7bc6-4016-a282-9cb704b32440",
+    "Updated": "updated all",
+    "Containers": [
+      {
+        "IP": "192.168.2.80",
+        "HostName": "BOBLIU1.DOCKER",
+        "Id": "718acae02aa25405f30d2419fef972263c1d7b55e329665c0ab5dc8ba5ccd81e",
+        "Image": "redis:3.2.9",
+        "Command": "",
+        "Name": "CLUSTER-4d8c8b31-redis-1",
+        "Ports": [
+          {
+            "PrivatePort": 6379,
+            "PublicPort": 32067,
+            "Type": "tcp",
+            "Ip": "0.0.0.0"
+          }
+        ],
+        "Volumes": [],
+        "Dns": null,
+        "Env": [
+          "env=dev",
+          "HUMPBACK_CLUSTER_GROUPID=4d8c8b31-eba2-4882-bd61-6579d051a518",
+          "HUMPBACK_CLUSTER_METAID=0b330699-7bc6-4016-a282-9cb704b32440",
+          "HUMPBACK_CLUSTER_CONTAINER_INDEX=1",
+          "HUMPBACK_CLUSTER_CONTAINER_ORIGINALNAME=CLUSTER-4d8c8b31-redis-1",
+          "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        ],
+        "NetworkMode": "bridge",
+        "Status": {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 4386,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2017-05-03T05:03:11.292436467Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "RestartPolicy": "always",
+        "RestartRetryCount": 2,
+        "Extrahosts": [
+          "hostname:IP"
+        ],
+        "Links": null,
+        "Ulimits": null
+      }
+    ]
+  }
+}
+```
+
+#8 PUT - http://localhost:8589/v1/groups/collections/upgrade
+
+#9 PUT - http://localhost:8589/v1/groups/collections/action
+
+#10 DELETE - http://localhost:8589/v1/groups/collections/{metaid}
