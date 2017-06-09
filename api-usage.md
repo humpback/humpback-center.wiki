@@ -464,7 +464,7 @@
       "Volumes": null,
       "Dns": null,
       "Env": [
-        "env=gdev"
+        "env=dev"
       ],
       "HostName": "testhostname",
       "NetworkMode": "bridge",
