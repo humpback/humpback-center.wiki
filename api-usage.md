@@ -900,6 +900,7 @@ HTTP 200 OK
 对一个 `MetaData` 中的所有容器进行操作。    
 
 ```javascript
+/*request*/
 {
   "MetaId":"0b330699-7bc6-4016-a282-9cb704b32440",
   "Action":"stop"
@@ -913,6 +914,7 @@ HTTP 200 OK
 响应体中会分别反应出该 `MetaData` 所有容器接受命令的处理结果并以 `Result` 属性区分，若有容器停止失败，会在 `Result` 中显示详细异常信息。   
 
 ```javascript
+/*response*/
 HTTP 200 OK
 {
   "Code": 0,
@@ -945,6 +947,7 @@ HTTP 200 OK
 从集群中删除一个 `MetaData` 信息，一但从集群删除，这个 `MetaData` 中的所有容器不可恢复。   
 
 ```javascript
+/*response*/
 HTTP 200 OK
 {
   "Code": 0,
